@@ -25,7 +25,7 @@ class _MemberShellState extends State<MemberShell> {
   static const _navItems = [
     NavItem('Beranda', Icons.home_outlined, Icons.home_rounded),
     NavItem('Kelas', Icons.event_outlined, Icons.event_rounded),
-    NavItem('Check-in', Icons.qr_code_2_rounded, Icons.qr_code_2_rounded),
+    NavItem('Check-in', Icons.qr_code_2_rounded, Icons.qr_code_2_rounded, fab: true),
     NavItem('Langganan', Icons.card_membership_outlined, Icons.card_membership),
     NavItem('Profil', Icons.person_outline, Icons.person),
   ];

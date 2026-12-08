@@ -257,7 +257,7 @@ class FeaturedPackageTile extends StatelessWidget {
         colors: colors,
         onTap: onTap,
         child: Column(mainAxisSize: MainAxisSize.max, mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const GlassPill('Unggulan', icon: Icons.star_rounded),
+          const GlassPill('Unggulan', iconAsset: 'assets/icons/star.png'),
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900, height: 1.1, letterSpacing: -.3)),
             if (days > 0) Text('$days hari', style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w700)),

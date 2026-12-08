@@ -118,16 +118,21 @@ class _Blob extends StatelessWidget {
 
 /// Pill-shaped label for use on dark/gradient backgrounds.
 class GlassPill extends StatelessWidget {
-  const GlassPill(this.text, {super.key, this.icon});
+  const GlassPill(this.text, {super.key, this.icon, this.iconAsset});
   final String text;
   final IconData? icon;
+
+  /// Image asset shown instead of [icon] (e.g. a custom star for featured packages).
+  final String? iconAsset;
 
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
     decoration: BoxDecoration(color: Colors.white.withValues(alpha: .18), borderRadius: BorderRadius.circular(99)),
     child: Row(mainAxisSize: MainAxisSize.min, children: [
-      if (icon != null) ...[Icon(icon, size: 13, color: Colors.white), const SizedBox(width: 5)],
+      if (iconAsset != null)
+        Padding(padding: const EdgeInsets.only(right: 5), child: Image.asset(iconAsset!, width: 13, height: 13))
+      else if (icon != null) ...[Icon(icon, size: 13, color: Colors.white), const SizedBox(width: 5)],
       Text(text, style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w800)),
     ]),
   );
@@ -419,80 +424,236 @@ class FloatingNav extends StatelessWidget {
   final ValueChanged<int> onSelect;
   final List<NavItem> items;
 
+  static const double _barHeight = 68;
+  static const double _barRadius = 26;
+  static const double _fabDiameter = 56;
+  static const double _notchMargin = 6;
+
+  /// How far the FAB pokes above the bar's top edge — the rest of it sinks into the bar, and
+  /// the notch moves down to match so the hole still frames the button.
+  static const double _fabRise = 18;
+
+  Widget _tab(BuildContext context, int i) {
+    return Expanded(
+      child: InkWell(
+        onTap: () => onSelect(i),
+        borderRadius: BorderRadius.circular(20),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+          margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 3),
+          decoration: BoxDecoration(
+            color: i == index ? brand.withValues(alpha: .12) : Colors.transparent,
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(i == index ? items[i].activeIcon : items[i].icon, size: 23, color: i == index ? brand : Theme.of(context).hintColor),
+            const SizedBox(height: 2),
+            Text(items[i].label, style: TextStyle(fontSize: 10.5, fontWeight: i == index ? FontWeight.w900 : FontWeight.w600, color: i == index ? brand : Theme.of(context).hintColor)),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _actionCircle(NavItem item) => Expanded(
+    child: Center(
+      child: GestureDetector(
+        onTap: item.onAction,
+        child: Tooltip(
+          message: item.label,
+          child: Container(
+            height: 52,
+            width: 52,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [brand, cyan]),
+              shape: BoxShape.circle,
+              boxShadow: [BoxShadow(color: brand.withValues(alpha: .4), blurRadius: 14, offset: const Offset(0, 6))],
+            ),
+            child: Icon(item.icon, color: Colors.white, size: 26),
+          ),
+        ),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final barColor = dark ? const Color(0xFF111A2E) : Colors.white;
+    final shadow = [BoxShadow(color: ink.withValues(alpha: dark ? .5 : .12), blurRadius: 12, spreadRadius: -2, offset: const Offset(0, 4))];
+    final fabIndex = items.indexWhere((it) => it.fab);
+
+    if (fabIndex == -1) {
+      return SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          child: Container(
+            height: _barHeight,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            decoration: BoxDecoration(
+              color: barColor,
+              borderRadius: BorderRadius.circular(_barRadius),
+              border: dark ? Border.all(color: const Color(0xFF1E2A44)) : null,
+              boxShadow: shadow,
+            ),
+            child: Row(children: [
+              for (var i = 0; i < items.length; i++)
+                if (items[i].onAction != null) _actionCircle(items[i]) else _tab(context, i),
+            ]),
+          ),
+        ),
+      );
+    }
+
+    final fabItem = items[fabIndex];
+    const fabRadius = _fabDiameter / 2;
+    // The FAB's centre sinks below the bar's top edge by however much less than a full radius
+    // it's allowed to rise, so a smaller rise pushes it further down into the bar.
+    const notchCenterY = fabRadius - _fabRise;
+
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-        child: Container(
-          height: 68,
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          decoration: BoxDecoration(
-            color: dark ? const Color(0xFF111A2E) : Colors.white,
-            borderRadius: BorderRadius.circular(26),
-            border: dark ? Border.all(color: const Color(0xFF1E2A44)) : null,
-            boxShadow: [BoxShadow(color: ink.withValues(alpha: dark ? .5 : .12), blurRadius: 12, spreadRadius: -2, offset: const Offset(0, 4))],
-          ),
-          child: Row(children: [
-            for (var i = 0; i < items.length; i++)
-              if (items[i].onAction != null)
-                Expanded(
-                  child: Center(
+        child: SizedBox(
+          height: _barHeight + _fabRise,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final slot = constraints.maxWidth / items.length;
+              final centerX = slot * (fabIndex + 0.5);
+              final notchRadius = fabRadius + _notchMargin;
+              return Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  // Ambient shadow for the whole pill, independent of the notch cut-out so the
+                  // blur isn't clipped away along with the bar's fill.
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    height: _barHeight,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(_barRadius), boxShadow: shadow),
+                    ),
+                  ),
+                  // The bar's fill and border, painted along the exact notched outline (a real
+                  // hole, not a colour-matched illusion) so whatever sits behind the scaffold
+                  // genuinely shows through — border included, not just the fill.
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    height: _barHeight,
+                    child: CustomPaint(
+                      painter: _NotchedBarPainter(
+                        notchCenterX: centerX,
+                        notchCenterY: notchCenterY,
+                        notchRadius: notchRadius,
+                        borderRadius: _barRadius,
+                        color: barColor,
+                        borderColor: dark ? const Color(0xFF1E2A44) : null,
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    height: _barHeight,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Row(children: [
+                        for (var i = 0; i < items.length; i++)
+                          if (i == fabIndex)
+                            const Expanded(child: SizedBox.shrink())
+                          else if (items[i].onAction != null)
+                            _actionCircle(items[i])
+                          else
+                            _tab(context, i),
+                      ]),
+                    ),
+                  ),
+                  Positioned(
+                    left: centerX - fabRadius,
+                    top: 0,
+                    width: _fabDiameter,
+                    height: _fabDiameter,
                     child: GestureDetector(
-                      onTap: items[i].onAction,
+                      onTap: fabItem.onAction ?? () => onSelect(fabIndex),
                       child: Tooltip(
-                        message: items[i].label,
+                        message: fabItem.label,
                         child: Container(
-                          height: 52,
-                          width: 52,
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [brand, cyan]),
                             shape: BoxShape.circle,
-                            boxShadow: [BoxShadow(color: brand.withValues(alpha: .4), blurRadius: 14, offset: const Offset(0, 6))],
+                            boxShadow: [BoxShadow(color: brand.withValues(alpha: .45), blurRadius: 16, offset: const Offset(0, 6))],
                           ),
-                          child: Icon(items[i].icon, color: Colors.white, size: 26),
+                          child: Icon(index == fabIndex ? fabItem.activeIcon : fabItem.icon, color: Colors.white, size: 26),
                         ),
                       ),
                     ),
                   ),
-                )
-              else
-              Expanded(
-                child: InkWell(
-                  onTap: () => onSelect(i),
-                  borderRadius: BorderRadius.circular(20),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 220),
-                    curve: Curves.easeOut,
-                    margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 3),
-                    decoration: BoxDecoration(
-                      color: i == index ? brand.withValues(alpha: .12) : Colors.transparent,
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Icon(i == index ? items[i].activeIcon : items[i].icon, size: 23, color: i == index ? brand : Theme.of(context).hintColor),
-                      const SizedBox(height: 2),
-                      Text(items[i].label, style: TextStyle(fontSize: 10.5, fontWeight: i == index ? FontWeight.w900 : FontWeight.w600, color: i == index ? brand : Theme.of(context).hintColor)),
-                    ]),
-                  ),
-                ),
-              ),
-          ]),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
   }
 }
 
+/// Paints the bar's fill and border along a rounded rect with a real circular hole punched out
+/// of it (rather than a colour-matched illusion), so content behind the bar genuinely shows
+/// through the gap around a docked FAB.
+class _NotchedBarPainter extends CustomPainter {
+  const _NotchedBarPainter({required this.notchCenterX, required this.notchCenterY, required this.notchRadius, required this.borderRadius, required this.color, this.borderColor});
+  final double notchCenterX;
+  final double notchCenterY;
+  final double notchRadius;
+  final double borderRadius;
+  final Color color;
+  final Color? borderColor;
+
+  Path _path(Size size) {
+    final bar = Path()..addRRect(RRect.fromRectAndRadius(Rect.fromLTWH(0, 0, size.width, size.height), Radius.circular(borderRadius)));
+    final hole = Path()..addOval(Rect.fromCircle(center: Offset(notchCenterX, notchCenterY), radius: notchRadius));
+    return Path.combine(PathOperation.difference, bar, hole);
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = _path(size);
+    canvas.drawPath(path, Paint()..color = color);
+    if (borderColor != null) {
+      canvas.drawPath(path, Paint()
+        ..color = borderColor!
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _NotchedBarPainter oldPainter) =>
+      oldPainter.notchCenterX != notchCenterX ||
+      oldPainter.notchCenterY != notchCenterY ||
+      oldPainter.notchRadius != notchRadius ||
+      oldPainter.borderRadius != borderRadius ||
+      oldPainter.color != color ||
+      oldPainter.borderColor != borderColor;
+}
+
 class NavItem {
-  const NavItem(this.label, this.icon, this.activeIcon, {this.onAction});
+  const NavItem(this.label, this.icon, this.activeIcon, {this.onAction, this.fab = false});
   final String label;
   final IconData icon;
   final IconData activeIcon;
 
   /// When set, the item is a highlighted action button (e.g. scan) instead of a tab.
   final VoidCallback? onAction;
+
+  /// Renders as a FAB docked through a real punch-hole cut-out in the bar instead of a plain tab.
+  final bool fab;
 }
 
 /// Lets pages pushed on top of a shell (quick actions, notifications, buy page) show the same
