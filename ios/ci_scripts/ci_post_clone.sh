@@ -1,13 +1,16 @@
 #!/bin/sh
 set -e
 
-# Clone Flutter SDK (gunakan branch sesuai kebutuhan, misal stable)
-git clone https://github.com -b stable --depth 1 $HOME/flutter
+# Pindah ke folder utama proyek Flutter
+cd "$CI_PRIMARY_REPOSITORY_PATH"
+
+# Unduh Flutter SDK
+git clone https://github.com --depth 1 -b stable "$HOME/flutter"
 export PATH="$PATH:$HOME/flutter/bin"
 
-# Siapkan Flutter & dependensi iOS
+# Generate file ephemeral dan FlutterGeneratedPluginSwiftPackage
 flutter precache --ios
 flutter pub get
+flutter build ios --config-only --no-codesign
 
-# Install dependensi CocoaPods jika menggunakan pods
-cd ios && pod install --repo-update && cd ..
+exit 0
