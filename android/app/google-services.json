@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "43353213859",
+    "project_id": "flexzone-d2c40",
+    "storage_bucket": "flexzone-d2c40.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:43353213859:android:07b6f48d856ab6e5bc6816",
+        "android_client_info": {
+          "package_name": "com.flexzone.mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAzGKlnpL2wgeIOEsrRtoAsHz-eU2OuqBI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
