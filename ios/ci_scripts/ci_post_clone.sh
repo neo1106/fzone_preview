@@ -1,14 +1,12 @@
 #!/bin/sh
 set -e
 
-# Pindah ke folder utama proyek Flutter
 cd "$CI_PRIMARY_REPOSITORY_PATH"
 
-# Unduh Flutter SDK
 git clone https://github.com --depth 1 -b stable "$HOME/flutter"
 export PATH="$PATH:$HOME/flutter/bin"
 
-# Generate file ephemeral dan FlutterGeneratedPluginSwiftPackage
+flutter config --no-enable-swift-package-manager
 flutter precache --ios
 flutter pub get
 flutter build ios --config-only --no-codesign
