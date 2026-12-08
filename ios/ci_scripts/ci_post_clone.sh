@@ -3,11 +3,9 @@ set -e
 
 cd "$CI_PRIMARY_REPOSITORY_PATH"
 
-FLUTTER_VERSION="3.27.1"
-curl -O "https://googleapis.com{FLUTTER_VERSION}-stable.zip"
-unzip -q "flutter_macos_arm64_${FLUTTER_VERSION}-stable.zip" -d "$HOME"
-export PATH="$PATH:$HOME/flutter/bin"
+brew install --cask flutter
 
+flutter config --no-enable-swift-package-manager
 flutter precache --ios
 flutter pub get
 flutter build ios --release --config-only --no-codesign
