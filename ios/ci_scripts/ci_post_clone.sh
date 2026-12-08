@@ -17,4 +17,3 @@ if [ -f "ios/Podfile" ]; then
 fi
 
 exit 0
-EOF
